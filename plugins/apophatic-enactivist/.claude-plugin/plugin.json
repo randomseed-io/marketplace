@@ -1,0 +1,19 @@
+{
+  "name": "apophatic-enactivist",
+  "version": "0.1.6",
+  "description": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action.",
+  "author": {
+    "name": "Paweł Wilk",
+    "url": "https://randomseed.io"
+  },
+  "homepage": "https://randomseed.io",
+  "keywords": [
+    "reasoning",
+    "problem-solving",
+    "decision-making",
+    "epistemics",
+    "thinking-strategies",
+    "philosophy"
+  ],
+  "license": "CC-BY-4.0"
+}

@@ -1,0 +1,55 @@
+Apophatic Enactivist
+Copyright (c) 2026 Paweł Wilk <https://randomseed.io>
+
+PROSE, SKILLS AND KNOWLEDGE FILES
+=================================
+
+The documentation, skill instructions and knowledge files in this package --
+that is, every .md file, including skills/*/SKILL.md and all files under
+skills/*/references/ -- are licensed under the
+
+    Creative Commons Attribution 4.0 International License (CC BY 4.0)
+    SPDX-License-Identifier: CC-BY-4.0
+    Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+You may share and adapt this material for any purpose, including commercially,
+provided you give appropriate credit, link to the license, and indicate whether
+changes were made.
+
+Suggested attribution:
+
+    "Apophatic Enactivist" by Paweł Wilk (https://randomseed.io),
+    licensed under CC BY 4.0. Modified: <yes/no>.
+
+MANIFESTS AND CONFIGURATION
+===========================
+
+The manifest and configuration files (plugin.json, .claude-plugin/plugin.json,
+.codex-plugin/plugin.json, skills/*/agents/*.yaml, skills/*/lookup/*.json) are
+released under the same CC BY 4.0 terms. They contain no executable code.
+
+PROVENANCE OF THE KNOWLEDGE FILES
+=================================
+
+skills/instructions/references/ONTOLOGICAL-BASIS.pl.md is a standalone
+adaptation of doc/normative/90-supplementary/pl/ONTOLOGICAL-BASIS.pl.md from the
+Orbiplex / Distributed Intelligence Agency `orbidocs` repository, revision
+5a612ab3128d2dda223c09311a21cce2e28de512, by the same author. The adaptation
+metric, scope and rules are recorded in
+skills/instructions/references/ONTOLOGICAL-BASIS.adaptation.md.
+
+CC BY 4.0 matches the licensing baseline that `orbidocs` sets for prose
+(Proposal 001: "Manuals, architecture documents and protocol prose | CC-BY-4.0").
+
+The skills/strategie-myslenia/ repertoire of 66 basic moves was developed on the
+basis of C. McEver's "Strategy Notebook". The entries, the corrective matrix, the
+selector and the six synthetic strategies are this author's own text and are
+covered by this license; the underlying Strategy Notebook is not part of this
+package and retains its own rights.
+
+ASSETS
+======
+
+assets/gpt-icon.png is NOT covered by this license. Its rights are unresolved in
+this release; treat it as all rights reserved and replace it before
+redistributing the package under your own name.

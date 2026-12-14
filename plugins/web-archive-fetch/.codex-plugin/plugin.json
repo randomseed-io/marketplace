@@ -1,0 +1,29 @@
+{
+  "interface": {
+    "capabilities": [
+      "skills"
+    ],
+    "category": "Developer Tools",
+    "defaultPrompt": [],
+    "developerName": "Paweł Wilk",
+    "displayName": "Web Archive Fetch",
+    "longDescription": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters.",
+    "shortDescription": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters."
+  },
+  "name": "web-archive-fetch",
+  "version": "0.3.0",
+  "description": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters.",
+  "author": {
+    "name": "Paweł Wilk",
+    "url": "https://randomseed.io"
+  },
+  "keywords": [
+    "web",
+    "archive",
+    "crawl",
+    "fetch",
+    "provenance",
+    "playwright"
+  ],
+  "skills": "./skills"
+}

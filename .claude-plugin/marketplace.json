@@ -1,0 +1,26 @@
+{
+  "name": "randomseed",
+  "owner": {
+    "name": "Paweł Wilk",
+    "url": "https://randomseed.io"
+  },
+  "metadata": {
+    "description": "Plugins shared by random:seed."
+  },
+  "plugins": [
+    {
+      "name": "apophatic-enactivist",
+      "source": "./plugins/apophatic-enactivist",
+      "description": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action.",
+      "version": "0.1.6",
+      "homepage": "https://randomseed.io/software/apophatic-enactivist/"
+    },
+    {
+      "name": "web-archive-fetch",
+      "source": "./plugins/web-archive-fetch",
+      "description": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters.",
+      "version": "0.3.0",
+      "homepage": "https://randomseed.io/software/web-archive-fetch/"
+    }
+  ]
+}

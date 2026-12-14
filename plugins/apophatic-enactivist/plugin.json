@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Paweł Wilk",
+    "url": "https://randomseed.io"
+  },
+  "description": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [
+          "skills"
+        ],
+        "category": "Education & Research",
+        "composerIcon": "./assets/gpt-icon.png",
+        "defaultPrompt": [],
+        "developerName": "Paweł Wilk",
+        "displayName": "Apophatic Enactivist",
+        "logo": "./assets/gpt-icon.png",
+        "longDescription": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action.",
+        "shortDescription": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action."
+      }
+    }
+  },
+  "license": "CC-BY-4.0",
+  "name": "apophatic-enactivist",
+  "version": "0.1.6"
+}

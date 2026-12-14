@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Paweł Wilk",
+    "url": "https://randomseed.io"
+  },
+  "description": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [
+          "skills"
+        ],
+        "category": "Developer Tools",
+        "defaultPrompt": [],
+        "developerName": "Paweł Wilk",
+        "displayName": "Web Archive Fetch",
+        "longDescription": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters.",
+        "shortDescription": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters."
+      }
+    }
+  },
+  "license": "MIT",
+  "name": "web-archive-fetch",
+  "version": "0.3.0"
+}

@@ -1,0 +1,24 @@
+{
+  "interface": {
+    "capabilities": [
+      "skills"
+    ],
+    "category": "Education & Research",
+    "composerIcon": "./assets/gpt-icon.png",
+    "defaultPrompt": [],
+    "developerName": "Pawe\u0142 Wilk",
+    "displayName": "Apophatic Enactivist",
+    "logo": "./assets/gpt-icon.png",
+    "longDescription": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action.",
+    "shortDescription": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action."
+  },
+  "name": "apophatic-enactivist",
+  "version": "0.1.6",
+  "description": "A thinking partner grounded in apophatic enactivism. Helps you see problems from multiple perspectives, preserve the boundaries between layers of meaning, detect reification, and choose better strategies for reasoning and action.",
+  "author": {
+    "name": "Pawe\u0142 Wilk",
+    "url": "https://randomseed.io"
+  },
+  "keywords": [],
+  "skills": "./skills"
+}
