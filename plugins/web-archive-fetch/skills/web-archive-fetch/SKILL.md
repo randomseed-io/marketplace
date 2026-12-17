@@ -137,7 +137,7 @@ within the same document. Do not share private material in the report.
 Stdout is JSON Lines. Diagnostics go to stderr.
 
 - `saved`: url, requested_url, http_status, http_ok (2xx), content_type, size,
-  sha256, file, sidecar, fetch_method, fetch_started_at_utc, fetch_duration_ms,
+  sha256, file, sidecar, fetch_method, body_source, fetch_started_at_utc, fetch_duration_ms,
   optional render_duration_ms, title, rendered and text.
   This confirms storage. Check HTTP status and inspect the content before using it.
   An HTTP error page can be successfully archived.
@@ -218,7 +218,8 @@ No silent overwrites:
 | `cache_expires`, `cache_expires_source` | expiry by RFC 9111: `Cache-Control: max-age` (counted from `Date`), else `Expires`; an invalid `Expires` gives `null` with the source `…:invalid` (meaning already expired) |
 | `http_status`, `content_type`, `http_headers` | the response; `set-cookie` is shown as `[redacted]` |
 | `browser` | actual name, engine, channel, automation, headless flag and fallback_from (null for first choice) |
-| `fetch_method` | Examples for Chrome (other browsers use their own name) include `headless-chrome:navigation`, `headless-chrome:subresource`, `chrome:human`, `chrome:human-subresource`, or `playwright:context-request` (robots.txt, and files the browser turns into downloads; this uses the browser context's cookies and User-Agent but Playwright's HTTP client) |
+| `fetch_method` | Examples for Chrome (other browsers use their own name) include `headless-chrome:navigation`, `headless-chrome:subresource`, `chrome:human`, `chrome:human-subresource`, or `playwright:context-request` (robots.txt) |
+| `body_source` | `cdp-fetch` (Chromium document before preview), `download` (browser download), `response` (Playwright response), or `context-request` (robots.txt) |
 | `view_url` | Browser address at manual capture. The response URL can differ after same-document navigation. |
 | `review_reason` | Optional first-pass hint. A saved response can be a verification or login page. |
 | `user_agent`, `browser_version` | the identity that was presented |
@@ -228,16 +229,23 @@ No silent overwrites:
 
 Timings describe what the client observed. Browser fetch timing ends at the
 Playwright requestfinished event or, if unavailable, when the body is read.
-For a download retry only the archived request is timed. Queue time, crawl
-delay, hashing and disk writes are excluded. Render duration overlaps fetch
+Queue time, crawl delay, hashing and disk writes are excluded.
+Render duration overlaps fetch
 duration and can include time spent waiting for a human. Both are whole milliseconds and can be zero. Older history entries
 may lack these fields.
 
 A hash checks the saved representation against its local record. It does not
 independently authenticate the server or time. Rendered text is a snapshot,
 not a replay of the browser session. Scripted requests, incomplete responses,
-redirect bodies and late resources may be absent. Download fallback can issue
-a second request. Protect the archive, including URLs, headers and text.
+redirect bodies and late resources may be absent. Protect the archive, including URLs, headers and text.
+
+Chromium reads non-HTML documents such as PDFs before the viewer transforms
+them. The automatic pass uses the browser's completed download when navigation
+starts a download. It does not repeat the request to recover a missing body.
+A content-type mismatch (for example, an HTML preview in place of a PDF)
+blocks both archive and export for that response. Report the error. Checks
+use selected signatures and HTML markers, not full format validation.
+
 Writers using this version serialize local updates. After an interrupted write
 check both the current path and the version path using the recorded digest.
 

@@ -19,7 +19,7 @@
       "name": "web-archive-fetch",
       "source": "./plugins/web-archive-fetch",
       "description": "Archives web responses and rendered text with SHA-256 and retrieval history. Supports manual browser review, link depth and plain file export without adding tracking parameters.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "homepage": "https://randomseed.io/software/web-archive-fetch/"
     }
   ]

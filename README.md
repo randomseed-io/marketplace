@@ -5,7 +5,7 @@ Plugins shared by random:seed.
 | Plugin | Version | Licence |
 | --- | --- | --- |
 | [apophatic-enactivist](https://randomseed.io/software/apophatic-enactivist/) | 0.1.6 | CC-BY-4.0 |
-| [web-archive-fetch](https://randomseed.io/software/web-archive-fetch/) | 0.3.0 | MIT |
+| [web-archive-fetch](https://randomseed.io/software/web-archive-fetch/) | 0.3.1 | MIT |
 
 Register this marketplace once per client. Run the install command for each plugin you want.
 For a local copy, unpack the marketplace ZIP and replace the GitHub repository name

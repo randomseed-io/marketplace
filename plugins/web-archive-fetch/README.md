@@ -11,7 +11,7 @@ crawls a page or file, it:
    the cache expiry and, for HTML, metadata from the page's `<head>`.
 
 It works on macOS, Windows and Linux. Author: [Paweł Wilk](https://randomseed.io).
-Version 0.3.0. [MIT](LICENSE).
+Version 0.3.1. [MIT](LICENSE).
 
 ## One package, two platforms
 
@@ -50,7 +50,7 @@ Unpack the archive, then register it as a marketplace and install from it:
 
 ```bash
 mkdir -p ~/.local/share/randomseed
-unzip -oq web-archive-fetch-0.3.0-universal.zip -d ~/.local/share/randomseed/web-archive-fetch
+unzip -oq web-archive-fetch-0.3.1-universal.zip -d ~/.local/share/randomseed/web-archive-fetch
 ```
 
 Claude Code:
@@ -67,7 +67,7 @@ codex plugin marketplace add ~/.local/share/randomseed/web-archive-fetch
 codex plugin add web-archive-fetch@web-archive-fetch
 ```
 
-To try it in Claude Code for one session only: `claude --plugin-dir web-archive-fetch-0.3.0-universal.zip`.
+To try it in Claude Code for one session only: `claude --plugin-dir web-archive-fetch-0.3.1-universal.zip`.
 
 ### Check that it works
 
@@ -111,6 +111,18 @@ HTML navigation also saves available rendered text in `.rendered/`.
 Use `--text` to include it in JSON Lines. Check `http_ok` on each saved event.
 A matching hash verifies local bytes against the record. It cannot certify
 the origin or the time independently.
+
+### Document capture
+
+Chromium captures non-HTML documents such as PDFs before the built-in
+viewer processes them. When a browser starts a download, the automatic
+pass reads that file without requesting the URL again. The archive and
+plain export use the same bytes after HTTP content decoding. The sidecar
+records their source in `body_source`.
+
+A clear conflict between the declared media type and the bytes (for example,
+HTML served as a PDF) produces an error before writing either copy. Signature
+checks cover selected formats and do not establish that a file is valid.
 
 ### Timing
 

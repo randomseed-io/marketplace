@@ -37,6 +37,7 @@ Inwarianty
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import math
@@ -109,6 +110,35 @@ def sanitize_segment(segment: str) -> str:
 
 def is_html(content_type: str | None) -> bool:
     return (content_type or "").split(";")[0].strip().lower() in HTML_TYPES
+
+
+def check_content(headers: dict, status: int, body: bytes) -> None:
+    """Reject clear MIME conflicts before publishing either copy. Not a file parser."""
+    if status in (204, 205, 304):
+        return
+    mime = headers.get("content-type", "").partition(";")[0].strip().lower()
+    if status == 206 and not headers.get("content-range", "").startswith("bytes 0-"):
+        return  # The signature need not occur in a later byte range.
+    prefix = body[:1024].removeprefix(b"\xef\xbb\xbf").lstrip()
+    html = re.match(rb"<(?:!doctype\s+html|html|head|body|embed|iframe)\b", prefix, re.I)
+    signatures = {
+        "application/pdf": b"%PDF-", "application/x-pdf": b"%PDF-",
+        "image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff",
+        "image/gif": (b"GIF87a", b"GIF89a"), "image/tiff": (b"II*\0", b"MM\0*"),
+        "application/zip": (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"),
+        "application/postscript": b"%!",
+    }
+    signature = signatures.get(mime)
+    if mime.startswith(("application/vnd.openxmlformats-officedocument.",
+                        "application/vnd.oasis.opendocument.")):
+        signature = signatures["application/zip"]
+    if signature and not prefix.startswith(signature):
+        raise ValueError(f"content-type mismatch: missing {mime} signature")
+    if html and (mime.startswith(("image/", "audio/", "video/", "font/")) or
+                 (mime.startswith("application/") and mime not in HTML_TYPES and
+                  mime not in {"application/xml", "application/octet-stream"} and
+                  not mime.endswith("+xml"))):
+        raise ValueError(f"content-type mismatch: HTML received for {mime}")
 
 
 def host_dir(url: str) -> str:
@@ -323,6 +353,7 @@ class Fetched:
     text: str | None = None
     rendered_at: Stamp | None = None
     view_url: str | None = None
+    body_source: str = "context-request"
 
 
 def build_record(f: Fetched, agent: dict) -> dict:
@@ -373,6 +404,7 @@ def build_record(f: Fetched, agent: dict) -> dict:
         "http_status": f.status,
         "content_type": ct,
         "fetch_method": f.method,
+        "body_source": f.body_source,
         **({"view_url": f.view_url} if f.view_url else {}),
         "user_agent": agent["user_agent"],
         "browser_version": agent["browser_version"],
@@ -506,8 +538,7 @@ def store_locked(root: Path, parts: list[str], body: bytes, record: dict) -> tup
 def request_fetch(context, url: str, timeout_ms: int) -> Fetched:
     """Pobranie przez APIRequestContext kontekstu przeglądarki (wspólne cookies i UA).
 
-    Używane dla robots.txt oraz gdy nawigacja kończy się pobieraniem pliku
-    (np. PDF), przy którym przeglądarka nie udostępnia treści odpowiedzi.
+    Używane wyłącznie dla robots.txt.
     """
     started = Stamp()
     current, chain = url, []
@@ -612,6 +643,67 @@ def human_review(page, url: str, seconds: int) -> None:
             control.close()
 
 
+def capture_documents(page, include_frames: bool):
+    """Read Chromium document responses before a viewer can replace their bodies."""
+    session = page.context.new_cdp_session(page)
+    main_id = session.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
+    # Playwright exposes no public CDP request ID. Match only while resuming
+    # a paused response, then retain it by Request identity across manual review.
+    pending = {}
+    captured = {}
+
+    def paused(event):
+        params = {"requestId": event["requestId"]}
+        try:
+            status = event.get("responseStatusCode", 0)
+            main = event.get("frameId") == main_id
+            if (not main and not include_frames) or status < 200 or 300 <= status < 400:
+                return
+            headers = {h["name"].lower(): h["value"] for h in event["responseHeaders"]}
+            mime = headers.get("content-type", "").partition(";")[0].strip().lower()
+            if mime in HTML_TYPES or mime == "text/event-stream" or status in (204, 205):
+                return
+            key = (main, event["request"]["url"], status)
+            try:
+                result = session.send("Fetch.getResponseBody", params)
+                body = (base64.b64decode(result["body"]) if result["base64Encoded"]
+                        else result["body"].encode("utf-8"))
+                pending[key] = body if key not in pending else None
+            except PlaywrightError:
+                pending[key] = None
+        finally:
+            try:
+                session.send("Fetch.continueRequest", params)
+            except PlaywrightError:
+                if not page.is_closed():
+                    raise
+
+    def bind(response):
+        if response.request.is_navigation_request():
+            main = response.frame == page.main_frame
+            if main and not 300 <= response.status < 400:
+                captured.clear()
+            key = (main, response.url, response.status)
+            if key in pending:
+                captured[response.request] = pending.pop(key)
+
+    page.on("response", bind)
+    session.on("Fetch.requestPaused", paused)
+    session.send("Fetch.enable", {"patterns": [
+        {"urlPattern": "http*://*", "resourceType": "Document", "requestStage": "Response"}
+    ]})
+    return captured
+
+
+def response_bytes(response, captured):
+    if response.request not in captured:
+        return response.body(), "response"
+    body = captured[response.request]
+    if body is None:
+        raise PlaywrightError("Missing or ambiguous CDP document body")
+    return body, "cdp-fetch"
+
+
 def navigate(context, url: str, opts, name: str) -> tuple[Fetched, list[Fetched]]:
     page = context.new_page()
     seen: list = []
@@ -632,41 +724,57 @@ def navigate(context, url: str, opts, name: str) -> tuple[Fetched, list[Fetched]
             documents.append(response)
             seen.clear()  # Tylko zasoby ostatniego dokumentu po interakcji.
         elif opts.all_resources:
+            # Chromium exposes the viewer's internal frame under the original
+            # document URL. It has no HTTP headers and no network request.
+            if response.request.is_navigation_request() and not response.headers:
+                parent = response.frame.parent_frame
+                if parent and parent.url.startswith("chrome-extension://"):
+                    return
             seen.append(response)
 
     page.on("request", on_request)
     page.on("requestfinished", on_finished)
-    if opts.as_human:
-        page.on("response", on_response)
-    elif opts.all_resources:
-        page.on("response", seen.append)
-    navigation = Stamp()
+    page.on("response", on_response)
+    downloads = []
+    page.on("download", downloads.append)
     try:
+        captured = (capture_documents(page, opts.all_resources)
+                    if context.browser.browser_type.name == "chromium" else {})
+        navigation = Stamp()
+        download = None
         try:
             resp = page.goto(url, wait_until="commit" if opts.as_human else opts.wait,
                              timeout=opts.timeout_ms)
         except PlaywrightError as e:
-            if opts.as_human:
+            if opts.as_human or not any(msg in str(e) for msg in (
+                    "Download is starting", "net::ERR_ABORTED")):
                 raise
-            if "Download is starting" in str(e) or "net::ERR_ABORTED" in str(e):
-                return request_fetch(context, url, opts.timeout_ms), []
-            raise
+            # The download and response events may follow the navigation error.
+            download = downloads[0] if downloads else page.wait_for_event(
+                "download", timeout=opts.timeout_ms)
+            if not documents or urldefrag(documents[-1].url)[0] != urldefrag(download.url)[0]:
+                raise PlaywrightError("Download has no matching HTTP response")
+            resp = documents[-1]
         if resp is None and not opts.as_human:
-            return request_fetch(context, url, opts.timeout_ms), []
+            raise PlaywrightError("No HTTP response for navigation")
         if opts.as_human:
             human_review(page, url, opts.human_timeout)
             if opts.wait != "commit":
                 page.wait_for_load_state(opts.wait, timeout=opts.timeout_ms)
+            if documents and any(d.url == documents[-1].url for d in downloads):
+                raise PlaywrightError("Download cannot be reviewed as a document")
             if not documents or urlsplit(page.url).scheme not in DEFAULT_PORTS:
                 raise PlaywrightError("No HTTP document available for review")
             resp = documents[-1]
             navigation = starts.get(resp.request, navigation)
-        try:
-            body = resp.body()
-        except PlaywrightError:
-            if opts.as_human:
-                raise  # Nie ponawiaj żądania po ręcznej interakcji.
-            return request_fetch(context, url, opts.timeout_ms), []
+        if download is not None:
+            try:
+                body = Path(download.path()).read_bytes()
+            except OSError as e:
+                raise PlaywrightError(f"Cannot read download: {e}") from e
+            source = "download"
+        else:
+            body, source = response_bytes(resp, captured)
 
         # requestfinished może poprzedzać load/networkidle o wiele sekund.
         finished = ends.get(resp.request) or Stamp()
@@ -689,7 +797,7 @@ def navigate(context, url: str, opts, name: str) -> tuple[Fetched, list[Fetched]
                 links = []
         method = f"{name}:human" if opts.as_human else f"headless-{name}:navigation"
         main = Fetched(url, resp.url, resp.status, headers, body, navigation, finished,
-                       method, chain, links, text, rendered_at)
+                       method, chain, links, text, rendered_at, body_source=source)
         if opts.as_human:
             main.view_url = page.url
 
@@ -707,7 +815,7 @@ def navigate(context, url: str, opts, name: str) -> tuple[Fetched, list[Fetched]
                 if not sub.url.startswith(("http://", "https://")) or 300 <= sub.status < 400:
                     continue
                 try:
-                    sub_body = sub.body()
+                    sub_body, sub_source = response_bytes(sub, captured)
                 except PlaywrightError as e:
                     print(f"warning: no body for {sub.url}: {e}", file=sys.stderr)
                     continue
@@ -719,7 +827,8 @@ def navigate(context, url: str, opts, name: str) -> tuple[Fetched, list[Fetched]
                 sub_chain = redirects(sub)
                 requested = sub_chain[0] if sub_chain else sub.url
                 subs.append(Fetched(requested, sub.url, sub.status, sub.all_headers(),
-                                    sub_body, start, end, sub_method, sub_chain))
+                                    sub_body, start, end, sub_method, sub_chain,
+                                    body_source=sub_source))
         if opts.as_human and (resp is not documents[-1] or page.url != main.view_url):
             raise PlaywrightError("Page changed during capture. Review it again.")
         return main, subs
@@ -854,6 +963,7 @@ def run(opts) -> int:
         def sink(f: Fetched, output: Path | None = None, review: str | None = None) -> bool:
             nonlocal failures
             try:
+                check_content(f.headers, f.status, f.body)
                 record = build_record(f, agent)
                 if review:
                     record["review_reason"] = review
@@ -876,6 +986,7 @@ def run(opts) -> int:
                 "file": display_path(target),
                 "sidecar": display_path(sidecar),
                 "fetch_method": f.method,
+                "body_source": f.body_source,
             }
             for key in ("fetch_started_at_utc", "fetch_duration_ms", "render_duration_ms",
                         "view_url", "review_reason"):
